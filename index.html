@@ -60,13 +60,40 @@ function ajouter(texte, qui) {
   zone.scrollTop = zone.scrollHeight;
 }
 
-formulaire.addEventListener('submit', e => {
+formulaire.addEventListener('submit', async e => {
   e.preventDefault();
+
   const texte = saisie.value.trim();
   if (!texte) return;
+
   ajouter(texte, 'moi');
   saisie.value = '';
-  ajouter("Mon cerveau n'est pas encore connecté. Ce sera l'étape 4.", 'ia');
+
+  const bouton = formulaire.querySelector('button');
+  bouton.disabled = true;
+
+  try {
+    const response = await fetch('/api/chat', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json'
+      },
+      body: JSON.stringify({ message: texte })
+    });
+
+    const data = await response.json();
+
+    if (!response.ok) {
+      throw new Error(data.error || 'Erreur de connexion');
+    }
+
+    ajouter(data.reply || 'Aucune réponse reçue.', 'ia');
+
+  } catch (error) {
+    ajouter('Erreur : ' + error.message, 'ia');
+  } finally {
+    bouton.disabled = false;
+  }
 });
 
 saisie.addEventListener('keydown', e => {
